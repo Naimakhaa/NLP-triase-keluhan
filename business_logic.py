@@ -11,13 +11,9 @@ Catatan Asumsi Metodologi:
 - Kategori Akun dan Pembayaran tidak pernah di bawah Menengah, karena menyangkut akses dan uang pelanggan.
 """
 import re
-
-
 def _cocok_kata(daftar: list, teks: str) -> list:
     """Cocokkan kata atau frasa utuh (bukan potongan kata), agar 'lag' tidak cocok dengan 'lagi'."""
     return [k for k in daftar if re.search(rf'(?<![a-z0-9]){re.escape(k)}(?![a-z0-9])', teks)]
-
-
 def urgensi(kategori: str, sentimen: str = None, text_clean: str = "", rating: int = None) -> dict:
     """
     Menentukan tingkat urgensi tiket layanan pelanggan.

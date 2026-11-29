@@ -1,12 +1,15 @@
+import os
 import streamlit as st
 import pandas as pd
+import numpy as np
 import plotly.express as px
-import random
-from datetime import datetime, timedelta
+import joblib
+import math
+from datetime import datetime
 from collections import Counter
 import re
-
 from business_logic import urgensi
+from preprocessing import preprocess_text
 
 # ==========================================
 # STATE UNTUK BUKA/TUTUP SIDEBAR
@@ -20,6 +23,26 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# ==========================================
+# MEMUAT MODEL & VECTORIZER ML (CACHE)
+# ==========================================
+@st.cache_resource
+def load_ml_models():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    models_dir = os.path.join(base_dir, "models")
+
+    vec_kategori = joblib.load(os.path.join(models_dir, "tfidf_vectorizer.joblib"))
+    model_kategori = joblib.load(os.path.join(models_dir, "svm_kategori_model.joblib"))
+    vec_sentimen = joblib.load(os.path.join(models_dir, "tfidf_sentimen_vectorizer.joblib"))
+    model_sentimen = joblib.load(os.path.join(models_dir, "svm_sentimen_model.joblib"))
+    return vec_kategori, model_kategori, vec_sentimen, model_sentimen
+
+try:
+    vec_kat, mod_kat, vec_sent, mod_sent = load_ml_models()
+except Exception as e:
+    st.error(f"Gagal memuat file model (.joblib). Pastikan semua file model berada di folder yang sama dengan app.py. Detail: {e}")
+    st.stop()
 
 # ==========================================
 # CSS UTAMA (TANPA F-STRING AGAR AMAN DARI ERROR)
@@ -182,7 +205,6 @@ st.markdown("""
             transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
-        /* Paksa pembungkus teks internal tombol Streamlit ikut rata kiri */
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] button > div,
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] [data-testid="stMarkdownContainer"] {
             width: 100% !important;
@@ -205,7 +227,6 @@ st.markdown("""
             border-left: 3px solid #EE4D2D !important;
         }
 
-        /* Menu aktif */
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] button[kind="primary"] {
             background-color: #1E282C !important;
             border-left: 3px solid #EE4D2D !important;
@@ -309,7 +330,7 @@ st.markdown("""
         .nowrap-cell {
             white-space: nowrap;
         }
-        /* Animasi notifikasi otomatis hilang setelah 20 detik */
+        /* Animasi notifikasi otomatis hilang setelah 5 detik */
         @keyframes fadeOut5s {
             0%, 80% {
                 opacity: 1;
@@ -381,29 +402,58 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# FUNGSI PREDIKSI SEMENTARA (DUMMY)
+# FUNGSI PREDIKSI MENGGUNAKAN MODEL ML (LINEAR SVC)
 # ==========================================
+def _hitung_confidence(model, X_vec) -> float:
+    """Mengonversi decision_function atau predict_proba menjadi skor keyakinan 0-1."""
+    if hasattr(model, "predict_proba"):
+        probs = model.predict_proba(X_vec)[0]
+        return round(float(np.max(probs)), 4)
+    elif hasattr(model, "decision_function"):
+        scores = model.decision_function(X_vec)[0]
+        if np.ndim(scores) == 0:
+            # Klasifikasi biner (fungsi sigmoid)
+            prob = 1.0 / (1.0 + np.exp(-abs(float(scores))))
+            return round(prob, 4)
+        else:
+            # Klasifikasi multi-kelas (fungsi softmax)
+            exp_scores = np.exp(scores - np.max(scores))
+            probs = exp_scores / np.sum(exp_scores)
+            return round(float(np.max(probs)), 4)
+    return 0.8500
+
 def predict_tiket(teks: str, rating: int = None) -> dict:
-    t = str(teks).lower()
+    teks_mentah = str(teks)
 
-    if any(k in t for k in ['resi', 'paket', 'kurir', 'spx', 'j&t', 'ongkir', 'kirim', 'nyangkut', 'tertahan']):
-        kategori, conf = "Pengiriman", round(random.uniform(0.89, 0.98), 4)
-    elif any(k in t for k in ['saldo', 'uang', 'transfer', 'bayar', 'shopeepay', 'refund', 'dana', 'terpotong', 'double']):
-        kategori, conf = "Pembayaran", round(random.uniform(0.88, 0.97), 4)
-    elif any(k in t for k in ['akun', 'hack', 'diretas', 'blokir', 'dibekukan', 'login', 'otp', 'sandi', 'password']):
-        kategori, conf = "Akun", round(random.uniform(0.87, 0.96), 4)
-    elif any(k in t for k in ['voucher', 'promo', 'diskon', 'cashback', 'rusak', 'pecah', 'palsu', 'barang', 'salah kirim']):
-        kategori, conf = "Produk_dan_Promo", round(random.uniform(0.85, 0.95), 4)
-    else:
-        kategori, conf = "Teknis_Aplikasi", round(random.uniform(0.84, 0.94), 4)
+    # 1A. Teks untuk Model ML (pakai preprocess_text lengkap + stemming Sastrawi)
+    teks_ml = preprocess_text(teks_mentah)
 
-    if rating == 1 or any(w in t for w in ['hilang', 'hack', 'diretas', 'tipu', 'parah', 'kecewa banget', 'diblokir']):
-        sentimen = "Negatif Berat"
-    else:
-        sentimen = "Negatif"
+    # 1B. Teks untuk Business Logic (hanya lowercase & hapus simbol, TANPA stemming)
+    teks_aturan = re.sub(r'[^a-z0-9\s]', ' ', teks_mentah.lower())
+    teks_aturan = re.sub(r'\s+', ' ', teks_aturan).strip()
 
-    hasil_bisnis = urgensi(kategori=kategori, sentimen=sentimen, text_clean=teks, rating=rating)
+    # 2. Prediksi Kategori (pakai teks_ml)
+    X_kat = vec_kat.transform([teks_ml])
+    kategori = str(mod_kat.predict(X_kat)[0])
+    conf = _hitung_confidence(mod_kat, X_kat)
+
+    # 3. Prediksi Sentimen (pakai teks_ml)
+    X_sent = vec_sent.transform([teks_ml])
+    sentimen = str(mod_sent.predict(X_sent)[0])
+
+    # 4. Aturan Bisnis & Penentuan SLA (pakai teks_aturan yang berimbuhan utuh)
+    hasil_bisnis = urgensi(
+        kategori=kategori,
+        sentimen=sentimen,
+        text_clean=teks_aturan,
+        rating=rating
+    )
     hasil_bisnis["badge"] = hasil_bisnis["level"]
+
+    # 5. Koreksi Sentimen (Post-Processing)
+    if sentimen in ["Positif", "Netral"]:
+        if (rating is not None and int(rating) <= 2) or len(hasil_bisnis.get("kata_pemicu", [])) > 0:
+            sentimen = "Negatif"
 
     return {
         "kategori": kategori,
@@ -413,50 +463,64 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
     }
 
 # ==========================================
-# DATA SIMULASI TIKET CS
+# DATA TIKET CS
 # ==========================================
-@st.cache_data
-def load_sample_tickets():
-    data = [
-        # Oktober 2026 (Promo 10.10)
-        {"id_tiket": "TKT-0995", "waktu": datetime(2026, 10, 10, 9, 15), "rating": 2,
-         "teks": "Kurir lama mengantar paket padahal sudah lewat estimasi pengiriman 10.10."},
-        {"id_tiket": "TKT-0996", "waktu": datetime(2026, 10, 10, 14, 30), "rating": 1,
-         "teks": "Gagal bayar menggunakan ShopeePay saat checkout flash sale, saldo terpotong."},
-        {"id_tiket": "TKT-0997", "waktu": datetime(2026, 10, 22, 11, 0), "rating": 2,
-         "teks": "Aplikasi error dan lambat setelah update versi baru semalam."},
-        # November 2026 (Promo 11.11)
-        {"id_tiket": "TKT-0998", "waktu": datetime(2026, 11, 11, 10, 10), "rating": 1,
-         "teks": "Resi SPX nyangkut di gudang sortir Jakarta selama 5 hari tidak bergerak."},
-        {"id_tiket": "TKT-0999", "waktu": datetime(2026, 11, 11, 16, 45), "rating": 2,
-         "teks": "Voucher gratis ongkir dan cashback 11.11 gagal digunakan di keranjang."},
-        {"id_tiket": "TKT-1000", "waktu": datetime(2026, 11, 25, 13, 20), "rating": 1,
-         "teks": "Akun saya tiba-tiba logout sendiri dan kode OTP tidak masuk."},
-        # Desember 2026 (Puncak Promo 12.12)
-        {"id_tiket": "TKT-1001", "waktu": datetime(2026, 12, 12, 9, 0), "rating": 1,
-         "teks": "Saldo ShopeePay saya hilang Rp 1.500.000 padahal tidak ada transaksi, akun diduga kena hack! Tolong segera dibantu."},
-        {"id_tiket": "TKT-1002", "waktu": datetime(2026, 12, 12, 10, 0), "rating": 1,
-         "teks": "Paket dengan nomor resi SPXID04928172 statusnya paket hilang di gudang transit padahal barang elektronik mahal."},
-        {"id_tiket": "TKT-1003", "waktu": datetime(2026, 12, 12, 11, 0), "rating": 2,
-         "teks": "Pengiriman resi JP88271625 SPX nyangkut di hub Jakarta sudah 5 hari tidak bergerak sama sekali."},
-        {"id_tiket": "TKT-1004", "waktu": datetime(2026, 12, 12, 12, 0), "rating": 1,
-         "teks": "Pembayaran virtual account gagal bayar dan terpotong dua kali untuk pesanan 12.12, dana belum kembali."},
-        {"id_tiket": "TKT-1005", "waktu": datetime(2026, 12, 12, 13, 0), "rating": 2,
-         "teks": "Aplikasi selalu force close setelah update versi baru setiap kali mau klik checkout promo 12.12."},
-        {"id_tiket": "TKT-1006", "waktu": datetime(2026, 12, 12, 14, 0), "rating": 2,
-         "teks": "Barang sampai dalam kondisi pecah karena tidak pakai bubble wrap, saya sudah ajukan refund tapi belum direspon."},
-        {"id_tiket": "TKT-1007", "waktu": datetime(2026, 12, 12, 16, 0), "rating": 1,
-         "teks": "Akun saya tiba-tiba dibekukan permanen tanpa alasan jelas padahal masih ada saldo penjual."},
-        {"id_tiket": "TKT-1008", "waktu": datetime(2026, 12, 12, 18, 0), "rating": 2,
-         "teks": "Voucher gratis ongkir dan promo diskon 12.12 tidak bisa dipakai padahal syarat belanja sudah terpenuhi."},
-    ]
-    rows = []
-    for item in data:
-        pred = predict_tiket(item["teks"], rating=item["rating"])
-        rows.append({**item, **pred})
-    return pd.DataFrame(rows)
+@st.cache_data(show_spinner="Memuat dan menganalisis 5.000 data ulasan...")
+def muat_semua_5000_data() -> pd.DataFrame:
+    # 1. Gabungkan ketiga file CSV dari folder data/
+    df_train = pd.read_csv("data/dataset_train_3500.csv")
+    df_val = pd.read_csv("data/dataset_val_750.csv")
+    df_test = pd.read_csv("data/dataset_test_750.csv")
+    df_gabungan = pd.concat([df_train, df_val, df_test], ignore_index=True)
 
-df_simulasi = load_sample_tickets()
+    # 2. Deteksi nama kolom teks, rating, dan tanggal secara otomatis
+    kolom_teks = next((c for c in df_gabungan.columns if c.lower() in ['teks', 'ulasan', 'review', 'content', 'keluhan', 'text']), df_gabungan.columns[0])
+    kolom_rating = next((c for c in df_gabungan.columns if c.lower() in ['rating', 'score', 'bintang']), None)
+    kolom_tanggal = next((c for c in df_gabungan.columns if c.lower() in ['tanggal', 'date', 'waktu', 'at']), None)
+
+    hasil_list = []
+    for idx, row in df_gabungan.iterrows():
+        teks_asli = str(row[kolom_teks])
+        rating_val = int(row[kolom_rating]) if kolom_rating and pd.notna(row[kolom_rating]) else None
+
+        # Konversi waktu menjadi objek datetime asli agar .strftime() berfungsi
+        if kolom_tanggal and pd.notna(row[kolom_tanggal]):
+            waktu_dt = pd.to_datetime(row[kolom_tanggal], errors="coerce")
+            if pd.isna(waktu_dt):
+                waktu_dt = pd.Timestamp("2026-11-29 08:00:00")
+        else:
+            waktu_dt = pd.Timestamp("2026-11-29 08:00:00")
+
+        pred = predict_tiket(teks_asli, rating=rating_val)
+        hasil_list.append({
+            "id": f"TKT-{idx+1:04d}",
+            "id_tiket": f"TKT-{idx+1:04d}",
+            "tanggal": waktu_dt.strftime("%Y-%m-%d"),
+            "waktu": waktu_dt,
+            "teks": teks_asli,
+            "rating": rating_val if rating_val is not None else "-",
+            "kategori": pred["kategori"],
+            "confidence": pred["confidence"],
+            "sentimen": pred["sentimen"],
+            "level": pred["level"],
+            "badge": pred["badge"],
+            "sla_target": pred["sla_target"],
+            "sla": pred["sla_target"],
+            "kata_pemicu": pred["kata_pemicu"],
+            "pemicu": ", ".join(pred["kata_pemicu"]),
+            "divisi": pred["divisi"]
+        })
+
+    return pd.DataFrame(hasil_list)
+
+if (
+    "df_simulasi" not in st.session_state
+    or "waktu" not in st.session_state.df_simulasi.columns
+    or isinstance(st.session_state.df_simulasi["waktu"].iloc[0], str)
+):
+    st.session_state.df_simulasi = muat_semua_5000_data()
+
+df_simulasi = st.session_state.df_simulasi
 
 # ==========================================
 # SIDEBAR KIRI (PROFIL + MAIN NAVIGATION)
@@ -525,6 +589,7 @@ if menu == "Data Tiket Masuk (Inbox)":
             filter_kat = st.selectbox(
                 "Filter Kategori:",
                 daftar_kategori,
+                format_func=lambda x: x.replace("_", " "),
                 label_visibility="collapsed"
             )
         with c_btn:
@@ -558,17 +623,45 @@ if menu == "Data Tiket Masuk (Inbox)":
                 df_tampil["id_tiket"].str.contains(kata_cari, case=False, na=False)
             ]
 
+        # --- PAGINATION: BAGI PER 500 DATA ---
+        ukuran_halaman = 500
+        total_data = len(df_tampil)
+        total_halaman = max(1, math.ceil(total_data / ukuran_halaman))
+
+        col_info, col_hal = st.columns([3, 1])
+        with col_hal:
+            halaman_aktif = st.number_input(
+                f"Halaman (dari {total_halaman})",
+                min_value=1,
+                max_value=total_halaman,
+                value=1,
+                step=1
+            )
+
+        indeks_awal = (halaman_aktif - 1) * ukuran_halaman
+        indeks_akhir = min(indeks_awal + ukuran_halaman, total_data)
+
+        with col_info:
+            if total_data > 0:
+                st.caption(f"Menampilkan tiket **{indeks_awal + 1:,} – {indeks_akhir:,}** dari total **{total_data:,}** tiket.")
+            else:
+                st.caption("Tidak ada tiket yang sesuai dengan filter.")
+
+        # Potong data khusus 500 baris untuk halaman aktif
+        df_halaman = df_tampil.iloc[indeks_awal:indeks_akhir]
+
         rows_html = ""
-        for idx, (_, row) in enumerate(df_tampil.iterrows(), start=1):
+        for idx, (_, row) in enumerate(df_halaman.iterrows(), start=indeks_awal + 1):
             kata_pemicu_str = ", ".join(row["kata_pemicu"]) if isinstance(row["kata_pemicu"], list) and len(row["kata_pemicu"]) > 0 else "-"
             conf_str = f"{row['confidence']*100:.1f}%"
             waktu_str = row["waktu"].strftime("%d-%m-%Y %H:%M")
+            kategori_tampil = str(row["kategori"]).replace("_", " ")
 
             rows_html += (
                 f'<tr>'
                 f'<td class="nowrap-cell">{idx}</td>'
                 f'<td class="nowrap-cell"><b>{row["id_tiket"]}</b></td>'
-                f'<td class="nowrap-cell">{row["kategori"]}</td>'
+                f'<td class="nowrap-cell">{kategori_tampil}</td>'
                 f'<td class="col-keluhan">{row["teks"]}</td>'
                 f'<td>{kata_pemicu_str}</td>'
                 f'<td class="nowrap-cell">{conf_str}</td>'
@@ -602,7 +695,10 @@ if menu == "Data Tiket Masuk (Inbox)":
         )
 
         st.markdown(tabel_html, unsafe_allow_html=True)
-        st.caption(f"Showing 1 to {len(df_tampil)} of {len(df_tampil)} entries")
+        if total_data > 0:
+            st.caption(f"Showing {indeks_awal + 1} to {indeks_akhir} of {total_data} entries")
+        else:
+            st.caption("Showing 0 entries")
 
 # ==========================================
 # MENU 2: CEK TIKET SATUAN
@@ -833,7 +929,8 @@ elif menu == "Dasbor Analitik Bisnis":
 
                 # 2. Simpan daftar urutan periode yang sudah kronologis
                 urutan_periode = df_dasbor["periode"].drop_duplicates().tolist()
-
+                df_dasbor = df_dasbor.copy()
+                df_dasbor["kategori"] = df_dasbor["kategori"].str.replace("_", " ", regex=False)
                 tren_df = df_dasbor.groupby(["periode", "kategori"], sort=False).size().reset_index(name="jumlah")
                 fig_line = px.line(
                     tren_df, x="periode", y="jumlah", color="kategori", markers=True,
@@ -852,7 +949,7 @@ elif menu == "Dasbor Analitik Bisnis":
                 st.plotly_chart(fig_line, use_container_width=True)
 
             with col_c2:
-                dist_df = df_dasbor["kategori"].value_counts().reset_index()
+                dist_df = df_dasbor["kategori"].str.replace("_", " ", regex=False).value_counts().reset_index()
                 dist_df.columns = ["Kategori", "Jumlah"]
                 fig_pie = px.pie(
                     dist_df, values="Jumlah", names="Kategori", hole=0.45,
