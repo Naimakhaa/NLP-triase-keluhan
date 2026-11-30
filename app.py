@@ -48,23 +48,9 @@ st.markdown("""
         /* Impor Font Poppins dari Google Fonts */
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
-        /* Skala dasar lebih ringkas agar tampilan tidak terasa terlalu besar/zoom */
+        /* Skala dasar proporsional tanpa zoom agar tinggi layar tidak terpotong */
         html {
-        font-size: 13px !important;
-        }
-
-        html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
-            height: auto !important;
-            min-height: 100vh !important;
-            overflow-y: auto !important;
-        }
-
-        .block-container {
-            padding-top: 3.8rem !important;
-            padding-left: 1.2rem !important;
-            padding-right: 1.2rem !important;
-            padding-bottom: 4rem !important;
-            max-width: 100% !important;
+            font-size: 13px !important;
         }
 
         /* Terapkan Poppins ke seluruh teks, tombol, input, sidebar, dan tabel */
@@ -90,36 +76,45 @@ st.markdown("""
             font-family: 'Material Symbols Rounded', sans-serif !important;
         }
 
-        .block-container {
-            padding-top: 3.8rem !important;
-            padding-left: 1.2rem !important;
-            padding-right: 1.2rem !important;
-            padding-bottom: 1.5rem !important;
-            max-width: 100% !important;
-        }
-        .stApp, [data-testid="stAppViewContainer"] {
+        /* Kembalikan scroll independen agar Sidebar tetap utuh 100vh & tidak ikut ter-scroll */
+        html, body, .stApp {
+            height: 100vh !important;
+            overflow: hidden !important;
             background-color: #ECF0F5 !important;
             color: #333333 !important;
         }
 
-        /* 2. Top Navbar Fixed di Atas (Lebih Proporsional) */
+        [data-testid="stAppViewContainer"] {
+            height: 100vh !important;
+            overflow-y: auto !important;
+        }
+
+        .block-container {
+            padding-top: 4.5rem !important;
+            padding-left: 1.2rem !important;
+            padding-right: 1.2rem !important;
+            padding-bottom: 4.5rem !important;
+            max-width: 100% !important;
+        }
+
+        /* 2. Top Navbar Fixed di Atas (Proporsional) */
         .admin-topbar {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            height: 62px;
+            height: 58px;
             background-color: #EE4D2D;
             color: #FFFFFF;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 22px 0 62px;
+            padding: 0 22px 0 60px;
             z-index: 999990;
             box-shadow: 0 2px 4px rgba(0,0,0,0.12);
         }
         .admin-topbar .brand {
-            font-size: 0.98rem;
+            font-size: 0.95rem;
             font-weight: 600;
             letter-spacing: 0.2px;
             padding: 8px 12px;
@@ -135,8 +130,8 @@ st.markdown("""
         /* 3. Tombol Hamburger (☰) di Pojok Kiri Topbar */
         div.st-key-toggle_sidebar_btn {
             position: fixed !important;
-            top: 14px !important;
-            left: 18px !important;
+            top: 13px !important;
+            left: 16px !important;
             z-index: 999999 !important;
             width: auto !important;
         }
@@ -158,14 +153,18 @@ st.markdown("""
             margin: 0 !important;
         }
 
-        /* 4. Sidebar Gelap Khas AdminLTE (#222D32) - Lebih Ramping */
+        /* 4. Sidebar Gelap Khas AdminLTE (#222D32) - Menempel Utuh 100vh */
         [data-testid="stSidebar"] {
             background-color: #222D32 !important;
-            padding-top: 2.2rem !important;
+            padding-top: 4.5rem !important;
             border-right: none !important;
-            width: 225px !important;
-            min-width: 225px !important;
-            max-width: 225px !important;
+            width: 215px !important;
+            min-width: 215px !important;
+            max-width: 215px !important;
+            height: 100vh !important;
+            position: sticky !important;
+            top: 0 !important;
+            overflow-y: auto !important;
         }
         [data-testid="stSidebar"] * {
             color: #B8C7CE !important;
@@ -205,7 +204,7 @@ st.markdown("""
 
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] button {
             width: 100% !important;
-            min-height: 38px !important;
+            min-height: 36px !important;
             display: flex !important;
             align-items: center !important;
             justify-content: flex-start !important;
@@ -216,7 +215,7 @@ st.markdown("""
             border-left: 3px solid transparent !important;
             border-radius: 4px !important;
             box-shadow: none !important;
-            padding: 8px 12px !important;
+            padding: 7px 10px !important;
             transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
@@ -265,8 +264,9 @@ st.markdown("""
             background-color: #FFFFFF !important;
             border: 1px solid #D2D6DE !important;
             border-radius: 6px !important;
-            padding: 14px 14px 14px 14px !important;
+            padding: 14px 14px 18px 14px !important;
             box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+            overflow: visible !important;
         }
 
         /* 7. Warna Teks, Input, & Tombol di Area Konten Putih */
@@ -318,7 +318,7 @@ st.markdown("""
             border-collapse: collapse;
             font-size: 12px;
             margin-top: 6px;
-            margin-bottom: 8px;
+            margin-bottom: 12px;
             background-color: #FFFFFF;
         }
         .admin-table th {
@@ -389,9 +389,38 @@ if st.session_state.sidebar_open:
                 display: flex !important;
                 visibility: visible !important;
                 transform: translateX(0px) !important;
-                width: 265px !important;
-                min-width: 265px !important;
-                max-width: 265px !important;
+                width: 215px !important;
+                min-width: 215px !important;
+                max-width: 215px !important;
+                position: sticky !important;
+                top: 0 !important;
+                height: 100vh !important;
+                z-index: 999 !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+else:
+    st.markdown("""
+        <style>
+            [data-testid="stSidebar"] {
+                display: none !important;
+                width: 0px !important;
+                min-width: 0px !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+    
+# CSS dinamis buka/tutup sidebar
+if st.session_state.sidebar_open:
+    st.markdown("""
+        <style>
+            [data-testid="stSidebar"] {
+                display: flex !important;
+                visibility: visible !important;
+                transform: translateX(0px) !important;
+                width: 215px !important;
+                min-width: 215px !important;
+                max-width: 215px !important;
                 position: relative !important;
                 z-index: 999 !important;
             }
