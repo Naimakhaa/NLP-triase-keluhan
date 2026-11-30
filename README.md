@@ -38,7 +38,7 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 - Seluruh proses pembagian data dan pelatihan model menggunakan seed tetap (`random_state=42`) agar hasil dapat direproduksi secara konsisten.
 - Label kategori dibuat dengan *weak labeling* (aturan kata kunci berurutan); ulasan berkategori `Lainnya` dikeluarkan. Label sentimen berasal dari rating (1-2 Negatif, 3 Netral, 4-5 Positif).
 - **Keterbatasan:** karena label kategori dibuat oleh aturan otomatis, skor evaluasi kategori mengukur kecocokan model dengan aturan tersebut, bukan dengan penilaian manusia.
-- Dataset dievaluasi pada data uji (`dataset_test_750.csv`) dan ditampilkan visualisasi hasilnya pada menu *Dasbor Analitik Bisnis* (`assets/hasil_evaluasi_datascientist.png`).
+- Model dievaluasi pada data uji (dataset_test_750.csv) dan visualisasi hasilnya (confusion matrix serta metrik evaluasi) tersimpan pada berkas assets/hasil_evaluasi_datascientist.png.
 
 ---
 
