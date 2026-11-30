@@ -31,18 +31,14 @@ st.set_page_config(
 @st.cache_resource
 def load_ml_models():
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    models_dir = os.path.join(base_dir, "models")
-
-    vec_kategori = joblib.load(os.path.join(models_dir, "tfidf_vectorizer.joblib"))
-    model_kategori = joblib.load(os.path.join(models_dir, "svm_kategori_model.joblib"))
-    vec_sentimen = joblib.load(os.path.join(models_dir, "tfidf_sentimen_vectorizer.joblib"))
-    model_sentimen = joblib.load(os.path.join(models_dir, "svm_sentimen_model.joblib"))
-    return vec_kategori, model_kategori, vec_sentimen, model_sentimen
+    model_path = os.path.join(base_dir, "models", "triase.joblib")
+    bundel = joblib.load(model_path)
+    return bundel["kategori"], bundel["sentimen"]
 
 try:
-    vec_kat, mod_kat, vec_sent, mod_sent = load_ml_models()
+    mod_kat, mod_sent = load_ml_models()
 except Exception as e:
-    st.error(f"Gagal memuat file model (.joblib). Pastikan semua file model berada di folder yang sama dengan app.py. Detail: {e}")
+    st.error(f"Gagal memuat file models/triase.joblib. Jalankan 'python src/train.py' terlebih dahulu. Detail: {e}")
     st.stop()
 
 # ==========================================
@@ -403,7 +399,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # ==========================================
-# FUNGSI PREDIKSI MENGGUNAKAN MODEL ML (LINEAR SVC)
+# FUNGSI PREDIKSI MENGGUNAKAN MODEL ML 
 # ==========================================
 def _hitung_confidence(model, X_vec) -> float:
     """Mengonversi decision_function atau predict_proba menjadi skor keyakinan 0-1."""
@@ -434,13 +430,11 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
     teks_aturan = re.sub(r'\s+', ' ', teks_aturan).strip()
 
     # 2. Prediksi Kategori (pakai teks_ml)
-    X_kat = vec_kat.transform([teks_ml])
-    kategori = str(mod_kat.predict(X_kat)[0])
-    conf = _hitung_confidence(mod_kat, X_kat)
+    kategori = str(mod_kat.predict([teks_ml])[0])
+    conf = _hitung_confidence(mod_kat, [teks_ml])
 
     # 3. Prediksi Sentimen (pakai teks_ml)
-    X_sent = vec_sent.transform([teks_ml])
-    sentimen = str(mod_sent.predict(X_sent)[0])
+    sentimen = str(mod_sent.predict([teks_ml])[0])
 
     # 4. Aturan Bisnis & Penentuan SLA (pakai teks_aturan yang berimbuhan utuh)
     hasil_bisnis = urgensi(
@@ -463,7 +457,6 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
         "sentimen": sentimen,
         **hasil_bisnis
     }
-
 # ==========================================
 # DATA TIKET CS
 # ==========================================
@@ -475,30 +468,19 @@ def muat_semua_5000_data() -> pd.DataFrame:
     df_test = pd.read_csv("data/dataset_test_750.csv")
     df_gabungan = pd.concat([df_train, df_val, df_test], ignore_index=True)
 
-    # 2. Deteksi nama kolom teks, rating, dan tanggal secara otomatis
+    # 2. Deteksi nama kolom teks dan rating secara otomatis
     kolom_teks = next((c for c in df_gabungan.columns if c.lower() in ['teks', 'ulasan', 'review', 'content', 'keluhan', 'text']), df_gabungan.columns[0])
     kolom_rating = next((c for c in df_gabungan.columns if c.lower() in ['rating', 'score', 'bintang']), None)
-    kolom_tanggal = next((c for c in df_gabungan.columns if c.lower() in ['tanggal', 'date', 'waktu', 'at']), None)
 
     hasil_list = []
     for idx, row in df_gabungan.iterrows():
         teks_asli = str(row[kolom_teks])
         rating_val = int(row[kolom_rating]) if kolom_rating and pd.notna(row[kolom_rating]) else None
 
-        # Konversi waktu menjadi objek datetime asli agar .strftime() berfungsi
-        if kolom_tanggal and pd.notna(row[kolom_tanggal]):
-            waktu_dt = pd.to_datetime(row[kolom_tanggal], errors="coerce")
-            if pd.isna(waktu_dt):
-                waktu_dt = pd.Timestamp("2026-11-29 08:00:00")
-        else:
-            waktu_dt = pd.Timestamp("2026-11-29 08:00:00")
-
         pred = predict_tiket(teks_asli, rating=rating_val)
         hasil_list.append({
             "id": f"TKT-{idx+1:04d}",
             "id_tiket": f"TKT-{idx+1:04d}",
-            "tanggal": waktu_dt.strftime("%Y-%m-%d"),
-            "waktu": waktu_dt,
             "teks": teks_asli,
             "rating": rating_val if rating_val is not None else "-",
             "kategori": pred["kategori"],
@@ -517,8 +499,7 @@ def muat_semua_5000_data() -> pd.DataFrame:
 
 if (
     "df_simulasi" not in st.session_state
-    or "waktu" not in st.session_state.df_simulasi.columns
-    or isinstance(st.session_state.df_simulasi["waktu"].iloc[0], str)
+    or "sentimen" not in st.session_state.df_simulasi.columns
 ):
     st.session_state.df_simulasi = muat_semua_5000_data()
 
@@ -613,7 +594,7 @@ if menu == "Data Tiket Masuk (Inbox)":
         urutan_bobot = {"Tinggi": 1, "Menengah": 2, "Rendah": 3}
         df_tampil = df_simulasi.copy()
         df_tampil["bobot"] = df_tampil["level"].map(urutan_bobot)
-        df_tampil = df_tampil.sort_values(by=["bobot", "waktu"], ascending=[True, True])
+        df_tampil = df_tampil.sort_values(by=["bobot", "id_tiket"], ascending=[True, True])
 
         if filter_urg != "Semua Urgensi":
             df_tampil = df_tampil[df_tampil["level"] == filter_urg]
@@ -643,12 +624,6 @@ if menu == "Data Tiket Masuk (Inbox)":
         indeks_awal = (halaman_aktif - 1) * ukuran_halaman
         indeks_akhir = min(indeks_awal + ukuran_halaman, total_data)
 
-        with col_info:
-            if total_data > 0:
-                st.caption(f"Menampilkan tiket **{indeks_awal + 1:,} – {indeks_akhir:,}** dari total **{total_data:,}** tiket.")
-            else:
-                st.caption("Tidak ada tiket yang sesuai dengan filter.")
-
         # Potong data khusus 500 baris untuk halaman aktif
         df_halaman = df_tampil.iloc[indeks_awal:indeks_akhir]
 
@@ -656,7 +631,6 @@ if menu == "Data Tiket Masuk (Inbox)":
         for idx, (_, row) in enumerate(df_halaman.iterrows(), start=indeks_awal + 1):
             kata_pemicu_str = ", ".join(row["kata_pemicu"]) if isinstance(row["kata_pemicu"], list) and len(row["kata_pemicu"]) > 0 else "-"
             conf_str = f"{row['confidence']*100:.1f}%"
-            waktu_str = row["waktu"].strftime("%d-%m-%Y %H:%M")
             kategori_tampil = str(row["kategori"]).replace("_", " ")
 
             rows_html += (
@@ -667,7 +641,7 @@ if menu == "Data Tiket Masuk (Inbox)":
                 f'<td class="col-keluhan">{html.escape(str(row["teks"]))}</td>'
                 f'<td>{html.escape(kata_pemicu_str)}</td>'
                 f'<td class="nowrap-cell">{conf_str}</td>'
-                f'<td class="nowrap-cell">{waktu_str}</td>'
+                f'<td class="nowrap-cell">{row["sentimen"]}</td>'
                 f'<td class="nowrap-cell">{row["level"]}</td>'
                 f'<td class="nowrap-cell">{row["sla_target"]}</td>'
                 f'<td class="nowrap-cell">{row["divisi"]}</td>'
@@ -685,7 +659,7 @@ if menu == "Data Tiket Masuk (Inbox)":
             '<th>Isi Keluhan Pelanggan</th>'
             '<th>Kata Pemicu</th>'
             '<th>Confidence</th>'
-            '<th>Waktu Masuk</th>'
+            '<th>Sentimen</th>'
             '<th>Tingkat Urgensi</th>'
             '<th>Target SLA</th>'
             '<th>Divisi Eskalasi</th>'
