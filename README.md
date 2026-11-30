@@ -54,10 +54,10 @@ Teks Keluhan (+ Rating Opsional)
                                                └──► Koreksi Sentimen (Post-Processing)
 
 
-- **Pembanding Awal (Eksperimen):** TF-IDF + LinearSVC / SVM
-- **Model Utama (Kategori):** Pipeline TF-IDF + Logistic Regression (`models/triase.joblib`, input teks hasil `preprocessing.py`)
-- **Sentimen:** Pipeline TF-IDF + Logistic Regression (`models/triase.joblib`) yang dilengkapi koreksi *post-processing* berbasis kata pemicu masalah dan rating pelanggan
-- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi, Target SLA, dan Divisi Eskalasi
+- **Pembanding Awal (Eksperimen):** Evaluasi dan seleksi otomatis 10 kandidat pipeline (kombinasi TF-IDF n-gram `(1, 2)` dengan Logistic Regression dan LinearSVC / SVM pada berbagai parameter `C`) menggunakan metrik Macro-F1 pada data validasi (`src/train.py`)
+- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` (TF-IDF + Logistic Regression / LinearSVC, input teks hasil `preprocessing.py`) untuk memprediksi 4 kelas kategori keluhan
+- **Sentimen:** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` untuk 3 kelas sentimen (`Negatif`, `Netral`, `Positif`) yang dilengkapi aturan koreksi *post-processing* di `app.py` berbasis kata pemicu masalah, kata kunci saran/pertanyaan, serta rating pelanggan
+- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, Divisi Eskalasi, dan Template Respons CS
 
 ## Struktur Repositori
 
