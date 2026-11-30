@@ -2,159 +2,84 @@
 
 Tugas Akhir Project-Based Learning (PjBL), Mata Kuliah Natural Language Processing (NLP), Program Studi Sistem Informasi.
 
-Prototipe sistem yang membaca teks tiket keluhan pelanggan e-commerce, lalu menghasilkan:
+Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelanggan e-commerce (Shopee), lalu menghasilkan secara otomatis:
 
-- Kategori keluhan (5 kategori)
-- Sentimen (mendeteksi sentimen negatif)
-- Tingkat urgensi (Tinggi / Menengah / Rendah) untuk menentukan eskalasi
-- Confidence prediksi
+- **Kategori Keluhan** (5 kategori utama)
+- **Sentimen** (Positif / Netral / Negatif, dengan koreksi berbasis konteks masalah & rating)
+- **Tingkat Urgensi** (`Tinggi` / `Menengah` / `Rendah`) beserta **Target SLA** dan **Divisi Eskalasi**
+- **Kata Pemicu** & **Confidence Prediksi**
 
-## Tim
+---
+
+## Tim & Pembagian Peran
 
 | Nama | Peran | Fokus | Branch |
 |---|---|---|---|
-| Rizma | Ketua dan Analis Bisnis | Desain label, aturan urgensi, UI, analisis dampak bisnis, penggabungan laporan | `rizma` |
-| Ghina | Data Scientist | Sampling, weak labeling, praproses, split data, evaluasi | `ghina` |
-| Ferry | AI Engineer | Baseline, fine-tuning IndoBERT, model sentimen, `predict()`, logika aplikasi | `ferry` |
+| **Rizma** | Ketua & Analis Bisnis | Desain label, aturan bisnis & SLA (`business_logic.py`), UI/UX (`app.py`), analisis dampak bisnis, penggabungan laporan | `rizma` |
+| **Ghina** | Data Scientist | Sampling 5.000 data, weak labeling, praproses teks (`preprocessing.py`), split dataset, evaluasi performa | `ghina` |
+| **Ferry** | AI Engineer | Pemodelan klasifikasi kategori & sentimen (`src/train.py`, `models/triase.joblib`), optimasi pipeline ML | `ferry` |
+
+---
 
 ## Data
 
-- Sumber: ulasan Shopee 12.12 (hasil scraping), `scrapped_Shopee_12_12_ID_.csv`.
-- Sampel: 3.000 ulasan, `reviewId` unik, rating hanya 1-2 (ulasan bernada keluhan).
-- Lima kategori keluhan muncul di sampel, dengan aturan khusus untuk kasus ambigu (lihat `docs/panduan_pelabelan.md`).
-- Label dibuat dengan weak labeling (aturan), lalu dikoreksi manual pada gold set.
+- **Sumber:** Ulasan aplikasi Shopee Indonesia (hasil scraping).
+- **Total Sampel:** **5.000 ulasan** yang telah melalui tahap pembersihan dan pelabelan, dibagi secara proporsional menjadi **70% Train**, **15% Validation**, dan **15% Test**:
 
 | File | Isi | Ukuran |
 |---|---|---|
-| `data/sampel_3000.csv` | Sampel awal, termasuk 300 baris gold | 3.000 |
-| `data/sampel_proc.csv` | Hasil praproses (`text_clean`, `text_stem`) | 3.000 |
-| `data/train.csv` | Data latih | 2.160 |
-| `data/val.csv` | Data validasi | 540 |
-| `data/gold_final.csv` | Gold set berlabel manual (tidak ikut training) | 300 |
-| `data/test_tiket_cs.csv` | 90 contoh tiket CS buatan sendiri (30 per anggota) | 90 |
+| `data/dataset_train_3500.csv` | Data latih (*training set*) | 3.500 |
+| `data/dataset_val_750.csv` | Data validasi (*validation set*) | 750 |
+| `data/dataset_test_750.csv` | Data uji (*test set*) | 750 |
 
-**Aturan penting:**
+**Catatan Penting:**
+- Seluruh proses pembagian data dan pelatihan model menggunakan seed tetap (`random_state=42`) agar hasil dapat direproduksi secara konsisten.
+- Dataset dievaluasi pada data uji (`dataset_test_750.csv`) dan ditampilkan visualisasi hasilnya pada menu *Dasbor Analitik Bisnis* (`assets/hasil_evaluasi_datascientist.png`).
 
-- Tidak ada `reviewId` gold di `train.csv` maupun `val.csv`.
-- Skor utama dilaporkan pada gold set, bukan pada val.
-- Test set tiket CS dipakai untuk menguji kemampuan model pada gaya tiket asli (nomor resi, kronologi). Penurunan skor di sini dicatat sebagai temuan, bukan disembunyikan.
-- Aturan pelabelan tidak boleh disetel berulang sambil melihat skor gold.
+---
 
-## Pipeline
+## Arsitektur & Pipeline Sistem
+```text
+Teks Keluhan (+ Rating Opsional)
+       │
+       ├──► preprocessing.py ──► models/triase.joblib (TF-IDF + Logistic Regression)
+       │                               ├──► Kategori Keluhan + Confidence
+       │                               └──► Sentimen Awal
+       │
+       └──► Pembersihan Ringan (Utuh) ──► business_logic.py (urgensi())
+                                               ├──► Deteksi Kata Pemicu Risiko
+                                               ├──► Tingkat Urgensi (Tinggi / Menengah / Rendah)
+                                               ├──► Target SLA (< 15 Menit / < 2 Jam / < 24 Jam)
+                                               ├──► Divisi Eskalasi
+                                               └──► Koreksi Sentimen (Post-Processing)
 
-```
-Ulasan/tiket -> praproses.py -> [Model kategori] ----\
-                                [Model sentimen]  ----+-> urgensi() -> kategori, sentimen, urgensi, confidence
-                                                      /
-```
 
-- **Baseline:** TF-IDF + Logistic Regression
-- **Model utama:** fine-tuning IndoBERT (input `text_clean`)
-- **Sentimen:** model pre-trained (Hugging Face)
-- **Urgensi:** fungsi aturan `urgensi(kategori, sentimen, teks)`
+- **Pembanding Awal (Eksperimen):** TF-IDF + LinearSVC / SVM
+- **Model Utama (Kategori):** Pipeline TF-IDF + Logistic Regression (`models/triase.joblib`, input teks hasil `preprocessing.py`)
+- **Sentimen:** Pipeline TF-IDF + Logistic Regression (`models/triase.joblib`) yang dilengkapi koreksi *post-processing* berbasis kata pemicu masalah dan rating pelanggan
+- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi, Target SLA, dan Divisi Eskalasi
 
 ## Struktur Repositori
 
 ```
-.
-├── data/                       # Dataset (hanya CSV kecil yang diunggah)
+NLP-triase-keluhan/
+├── .streamlit/
+│   └── config.toml                     # Konfigurasi tema tampilan Streamlit
+├── assets/
+│   └── hasil_evaluasi_datascientist.png # Grafik evaluasi model dari Data Scientist
+├── data/
+│   ├── dataset_train_3500.csv          # Data latih (3.500 baris)
+│   ├── dataset_val_750.csv             # Data validasi (750 baris)
+│   └── dataset_test_750.csv            # Data uji (750 baris)
+├── models/
+│   └── triase.joblib                   # Pipeline model aktif (TF-IDF + Logistic Regression)
 ├── notebooks/
-│   ├── 01_sampling_praproses.ipynb      # Ghina
-│   ├── 02_baseline_indobert.ipynb       # Ferry
-│   └── 03_evaluasi.ipynb                # Ghina
+│   └── NLP_triase_keluhan.ipynb        # Eksplorasi data, praproses, dan eksperimen model
 ├── src/
-│   ├── praproses.py            # Satu file praproses, dipakai training DAN aplikasi
-│   ├── urgensi.py              # Rizma
-│   └── predict.py              # Ferry
-├── docs/
-│   ├── panduan_pelabelan.md
-│   └── catatan_kontribusi.md
-├── app.py                      # Antarmuka (Streamlit/Gradio)
-├── requirements.txt
+│   └── train.py                        # Skrip pelatihan model untuk menghasilkan triase.joblib
+├── app.py                              # Aplikasi utama Streamlit
+├── business_logic.py                   # Aturan bisnis urgensi, SLA, eskalasi, & koreksi sentimen
+├── preprocessing.py                    # Modul praproses teks Bahasa Indonesia
+├── requirements.txt                    # Daftar dependensi Python
 └── README.md
 ```
-
-# Panduan Kolaborasi Git
-
-## Aturan Utama
-
-- Dilarang commit/push langsung ke `main`. Semua pekerjaan lewat branch masing-masing, lalu digabung dengan Pull Request.
-- Satu orang satu branch dan satu orang satu file utama. Jangan mengedit file milik anggota lain tanpa koordinasi.
-- Setiap Pull Request direview minimal 1 anggota lain sebelum di-merge.
-- Commit sering dengan pesan yang jelas. Riwayat commit dipakai sebagai bukti kontribusi untuk peer review.
-- Jangan mengunggah file besar atau rahasia (API key, token, model besar).
-- Gunakan seed tetap (`random_state=42`) pada semua proses acak agar hasil bisa direproduksi.
-
-## Langkah Kerja
-
-### Rizma (branch `rizma`)
-
-```bash
-# 1. Clone (sekali saja)
-git clone https://github.com/USERNAME/NLP_triase_keluhan.git
-cd NLP_triase_keluhan
-
-# 2. Buat branch sendiri (sekali saja)
-git checkout -b rizma
-
-# 3. Sebelum mulai bekerja, ambil versi terbaru
-git checkout main
-git pull origin main
-git checkout rizma
-git merge main
-
-# 4. Commit dan push
-git add .
-git commit -m "feat: tambah fungsi urgensi"
-git push origin rizma
-```
-
-### Ghina (branch `ghina`)
-
-```bash
-# 1. Clone (sekali saja)
-git clone https://github.com/USERNAME/NLP_triase_keluhan.git
-cd NLP_triase_keluhan
-
-# 2. Buat branch sendiri (sekali saja)
-git checkout -b ghina
-
-# 3. Sebelum mulai bekerja, ambil versi terbaru
-git checkout main
-git pull origin main
-git checkout ghina
-git merge main
-
-# 4. Commit dan push
-git add .
-git commit -m "data: tambah sampel 3000 dan weak labeling"
-git push origin ghina
-```
-
-### Ferry (branch `ferry`)
-
-```bash
-# 1. Clone (sekali saja)
-git clone https://github.com/USERNAME/NLP_triase_keluhan.git
-cd NLP_triase_keluhan
-
-# 2. Buat branch sendiri (sekali saja)
-git checkout -b ferry
-
-# 3. Sebelum mulai bekerja, ambil versi terbaru
-git checkout main
-git pull origin main
-git checkout ferry
-git merge main
-
-# 4. Commit dan push
-git add .
-git commit -m "feat: baseline TF-IDF dan Logistic Regression"
-git push origin ferry
-```
-
-### Setelah push
-
-1. Di GitHub, klik **Compare & pull request**, isi deskripsi singkat, pilih 1 reviewer, lalu **Create pull request**.
-2. Reviewer memeriksa tab **Files changed**, memberi komentar bila perlu, lalu **Approve** dan **Merge pull request**.
-3. Semua anggota kembali ke langkah 3 untuk menyinkronkan branch.

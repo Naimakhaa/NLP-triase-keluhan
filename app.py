@@ -6,7 +6,6 @@ import numpy as np
 import plotly.express as px
 import joblib
 import math
-from datetime import datetime
 from collections import Counter
 import re
 from business_logic import urgensi
@@ -122,7 +121,6 @@ st.markdown("""
             left: 25px !important;
             z-index: 999999 !important;
             width: auto !important;
-            
         }
         div.st-key-toggle_sidebar_btn button {
             background-color: rgba(0, 0, 0, 0.22) !important;
@@ -391,8 +389,7 @@ if st.button("☰", key="toggle_sidebar_btn", help="Buka / Tutup Menu Navigasi")
     st.session_state.sidebar_open = not st.session_state.sidebar_open
     st.rerun()
 
-tanggal_hari_ini = datetime.now().strftime("%d-%B-%Y")
-st.markdown(f"""
+st.markdown("""
     <div class="admin-topbar">
         <div class="brand">🛍️ Sistem Triase Keluhan & Analitik Layanan Pelanggan Aplikasi Shopee</div>
     </div>
@@ -409,11 +406,9 @@ def _hitung_confidence(model, X_vec) -> float:
     elif hasattr(model, "decision_function"):
         scores = model.decision_function(X_vec)[0]
         if np.ndim(scores) == 0:
-            # Klasifikasi biner (fungsi sigmoid)
             prob = 1.0 / (1.0 + np.exp(-abs(float(scores))))
             return round(prob, 4)
         else:
-            # Klasifikasi multi-kelas (fungsi softmax)
             exp_scores = np.exp(scores - np.max(scores))
             probs = exp_scores / np.sum(exp_scores)
             return round(float(np.max(probs)), 4)
@@ -422,21 +417,21 @@ def _hitung_confidence(model, X_vec) -> float:
 def predict_tiket(teks: str, rating: int = None) -> dict:
     teks_mentah = str(teks)
 
-    # 1A. Teks untuk Model ML (pakai preprocess_text lengkap + stemming Sastrawi)
+    # 1A. Teks untuk Model ML
     teks_ml = preprocess_text(teks_mentah)
 
     # 1B. Teks untuk Business Logic (hanya lowercase & hapus simbol, TANPA stemming)
     teks_aturan = re.sub(r'[^a-z0-9\s]', ' ', teks_mentah.lower())
     teks_aturan = re.sub(r'\s+', ' ', teks_aturan).strip()
 
-    # 2. Prediksi Kategori (pakai teks_ml)
+    # 2. Prediksi Kategori
     kategori = str(mod_kat.predict([teks_ml])[0])
     conf = _hitung_confidence(mod_kat, [teks_ml])
 
-    # 3. Prediksi Sentimen (pakai teks_ml)
+    # 3. Prediksi Sentimen
     sentimen = str(mod_sent.predict([teks_ml])[0])
 
-    # 4. Aturan Bisnis & Penentuan SLA (pakai teks_aturan yang berimbuhan utuh)
+    # 4. Aturan Bisnis & Penentuan SLA
     hasil_bisnis = urgensi(
         kategori=kategori,
         sentimen=sentimen,
@@ -446,10 +441,13 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
     hasil_bisnis["badge"] = hasil_bisnis["level"]
 
     # 5. Koreksi Sentimen (Post-Processing)
-    if sentimen in ["Positif", "Netral"]:
-        if (rating is not None and int(rating) <= 2) or hasil_bisnis["ada_pemicu_masalah"]:
-            sentimen = "Negatif"
-    del hasil_bisnis["ada_pemicu_masalah"]  # hanya untuk koreksi sentimen, bukan kolom hasil
+    if (rating is not None and int(rating) <= 2) or hasil_bisnis["ada_pemicu_masalah"]:
+        sentimen = "Negatif"
+    elif rating is not None and int(rating) == 3:
+        sentimen = "Netral"
+    elif sentimen == "Positif" and any(k in teks_aturan for k in ["saran", "tolong", "bagaimana", "kenapa", "mohon info", "kurang", "lumayan"]):
+        sentimen = "Netral"
+    del hasil_bisnis["ada_pemicu_masalah"]
 
     return {
         "kategori": kategori,
@@ -457,6 +455,7 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
         "sentimen": sentimen,
         **hasil_bisnis
     }
+
 # ==========================================
 # DATA TIKET CS
 # ==========================================
@@ -479,7 +478,6 @@ def muat_semua_5000_data() -> pd.DataFrame:
 
         pred = predict_tiket(teks_asli, rating=rating_val)
         hasil_list.append({
-            "id": f"TKT-{idx+1:04d}",
             "id_tiket": f"TKT-{idx+1:04d}",
             "teks": teks_asli,
             "rating": rating_val if rating_val is not None else "-",
@@ -487,11 +485,8 @@ def muat_semua_5000_data() -> pd.DataFrame:
             "confidence": pred["confidence"],
             "sentimen": pred["sentimen"],
             "level": pred["level"],
-            "badge": pred["badge"],
             "sla_target": pred["sla_target"],
-            "sla": pred["sla_target"],
             "kata_pemicu": pred["kata_pemicu"],
-            "pemicu": ", ".join(pred["kata_pemicu"]),
             "divisi": pred["divisi"]
         })
 
@@ -518,8 +513,6 @@ with st.sidebar:
         <div class="nav-section-title">MAIN NAVIGATION</div>
     """, unsafe_allow_html=True)
 
-    
-    # Menu navigasi sidebar tanpa radio button
     daftar_menu = [
         "Data Tiket Masuk (Inbox)",
         "Cek Tiket Satuan",
@@ -611,7 +604,7 @@ if menu == "Data Tiket Masuk (Inbox)":
         total_data = len(df_tampil)
         total_halaman = max(1, math.ceil(total_data / ukuran_halaman))
 
-        col_info, col_hal = st.columns([3, 1])
+        _, col_hal = st.columns([3, 1])
         with col_hal:
             halaman_aktif = st.number_input(
                 f"Halaman (dari {total_halaman})",
@@ -713,7 +706,7 @@ elif menu == "Triase Massal (CSV)":
             "id_tiket": ["TKT-01", "TKT-02", "TKT-03"],
             "text_clean": [
                 "Saldo saya hilang setelah transaksi gagal di aplikasi",
-                "Paket dengan resi SPXID123456 tertahan sudah sem seminggu",
+                "Paket dengan resi SPXID123456 tertahan sudah seminggu",
                 "Aplikasi sering force close saat buka halaman live"
             ],
             "rating": [1, 2, 2]
@@ -748,7 +741,6 @@ elif menu == "Triase Massal (CSV)":
             elif df_upload.empty:
                 st.warning("⚠️ File CSV yang diunggah kosong (tidak ada baris data).")
             else:
-                # Hapus kolom hasil prediksi lama jika pengguna mengunggah file hasil export sebelumnya
                 kolom_prediksi = ["kategori", "confidence", "sentimen", "level", "badge", "sla_target", "kata_pemicu", "divisi"]
                 df_bersih = df_upload.drop(columns=[c for c in kolom_prediksi if c in df_upload.columns])
 
@@ -759,7 +751,6 @@ elif menu == "Triase Massal (CSV)":
                     hasil_list.append(predict_tiket(teks_input, rating=rating_val))
 
                 df_final_batch = pd.concat([df_bersih.reset_index(drop=True), pd.DataFrame(hasil_list)], axis=1)
-                # Pastikan kolom badge & level konsisten tanpa emoji
                 df_final_batch["badge"] = df_final_batch["level"]
 
                 st.markdown(
@@ -767,7 +758,6 @@ elif menu == "Triase Massal (CSV)":
                     unsafe_allow_html=True
                 )
 
-                # Render tabel HTML rapi agar teks panjang otomatis wrap ke bawah
                 rows_batch_html = ""
                 for idx, (_, row) in enumerate(df_final_batch.iterrows(), start=1):
                     id_tiket_str = row["id_tiket"] if "id_tiket" in df_final_batch.columns and pd.notna(row["id_tiket"]) else f"ROW-{idx}"
@@ -824,6 +814,7 @@ elif menu == "Triase Massal (CSV)":
                     type="primary",
                     key="btn_download_hasil_triase"
                 )
+
 # ==========================================
 # MENU 4: DASBOR ANALITIK BISNIS
 # ==========================================
@@ -888,7 +879,7 @@ elif menu == "Dasbor Analitik Bisnis":
             with col_c1:
                 df_rating = df_dasbor[df_dasbor["rating"].isin([1, 2, 3, 4, 5])].copy()
                 df_rating["Kategori"] = df_rating["kategori"].str.replace("_", " ", regex=False)
-                df_rating["Rating"] = df_rating["rating"].astype(str) 
+                df_rating["Rating"] = df_rating["rating"].astype(str)
 
                 rating_df = (
                     df_rating.groupby(["Kategori", "Rating"])
