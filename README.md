@@ -4,7 +4,7 @@ Tugas Akhir Project-Based Learning (PjBL), Mata Kuliah Natural Language Processi
 
 Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelanggan e-commerce (Shopee), lalu menghasilkan secara otomatis:
 
-- **Kategori Keluhan** (5 kategori utama)
+- **Kategori Keluhan** (5 kategori utama: *Akun, Pembayaran, Pengiriman, Teknis Aplikasi, Produk dan Promo*)
 - **Sentimen** (Positif / Netral / Negatif, dengan koreksi berbasis konteks masalah & rating)
 - **Tingkat Urgensi** (`Tinggi` / `Menengah` / `Rendah`) beserta **Target SLA** dan **Divisi Eskalasi**
 - **Kata Pemicu** & **Confidence Prediksi**
@@ -23,8 +23,8 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 
 ## Data
 
-- **Sumber:** Ulasan aplikasi Shopee Indonesia (hasil scraping).
-- **Total Sampel:** **5.000 ulasan** yang telah melalui tahap pembersihan dan pelabelan, dibagi secara proporsional menjadi **70% Train**, **15% Validation**, dan **15% Test**:
+- **Sumber:** Dataset Kaggle *Shopee App Reviews from Google Play Store* (Ahmad Selo Abadi), ulasan aplikasi Shopee Indonesia. Data mentah 85.500 ulasan; setelah ulasan kurang dari 15 karakter dan duplikat dibuang, tersisa **85.329 ulasan**.
+- **Sampel Model Kategori:** **5.000 ulasan** (1.000 per kategori), dibagi secara stratified menjadi **70% Train**, **15% Validation**, dan **15% Test**:
 
 | File | Isi | Ukuran |
 |---|---|---|
@@ -32,8 +32,12 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 | `data/dataset_val_750.csv` | Data validasi (*validation set*) | 750 |
 | `data/dataset_test_750.csv` | Data uji (*test set*) | 750 |
 
+- **Sampel Model Sentimen:** terpisah dari kategori, **9.000 ulasan** (3.000 per kelas), dengan pembagian stratified 70/15/15 yang sama.
+
 **Catatan Penting:**
 - Seluruh proses pembagian data dan pelatihan model menggunakan seed tetap (`random_state=42`) agar hasil dapat direproduksi secara konsisten.
+- Label kategori dibuat dengan *weak labeling* (aturan kata kunci berurutan); ulasan berkategori `Lainnya` dikeluarkan. Label sentimen berasal dari rating (1-2 Negatif, 3 Netral, 4-5 Positif).
+- **Keterbatasan:** karena label kategori dibuat oleh aturan otomatis, skor evaluasi kategori mengukur kecocokan model dengan aturan tersebut, bukan dengan penilaian manusia.
 - Dataset dievaluasi pada data uji (`dataset_test_750.csv`) dan ditampilkan visualisasi hasilnya pada menu *Dasbor Analitik Bisnis* (`assets/hasil_evaluasi_datascientist.png`).
 
 ---
@@ -42,7 +46,7 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 ```text
 Teks Keluhan (+ Rating Opsional)
        │
-       ├──► preprocessing.py ──► models/triase.joblib (TF-IDF + Logistic Regression)
+       ├──► preprocessing.py ──► models/triase.joblib (TF-IDF + Linear SVM)
        │                               ├──► Kategori Keluhan + Confidence
        │                               └──► Sentimen Awal
        │
@@ -54,14 +58,14 @@ Teks Keluhan (+ Rating Opsional)
                                                └──► Koreksi Sentimen (Post-Processing)
 
 ```
+- **Praproses:** huruf kecil, hapus URL/simbol/tanda baca/emoji, ringkas karakter berulang (misal "lamaaa" menjadi "lama"), dan normalisasi kata tidak baku dengan kamus slang (misal "gk" menjadi "tidak")
 - **Pembanding Awal (Eksperimen):** Evaluasi dan seleksi otomatis 10 kandidat pipeline (kombinasi TF-IDF n-gram `(1, 2)` dengan Logistic Regression dan LinearSVC / SVM pada berbagai parameter `C`) menggunakan metrik Macro-F1 pada data validasi (`src/train.py`)
-- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` (TF-IDF + Logistic Regression / LinearSVC, input teks hasil `preprocessing.py`) untuk memprediksi 4 kelas kategori keluhan
-- **Sentimen:** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` untuk 3 kelas sentimen (`Negatif`, `Netral`, `Positif`) yang dilengkapi aturan koreksi *post-processing* di `app.py` berbasis kata pemicu masalah, kata kunci saran/pertanyaan, serta rating pelanggan
-- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, Divisi Eskalasi, dan Template Respons CS
+- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` (TF-IDF unigram + bigram, maks. 10.000 fitur, sublinear TF, dengan Linear SVM, input teks hasil `preprocessing.py`) untuk memprediksi 5 kelas kategori keluhan
+- **Sentimen:** Model terpisah dari kategori, dilatih pada sampel sentimen 9.000 ulasan untuk 3 kelas (`Negatif`, `Netral`, `Positif`) dan dilengkapi aturan koreksi *post-processing* di `app.py` berbasis kata pemicu masalah, kata kunci saran/pertanyaan, serta rating pelanggan
+- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, Divisi Eskalasi, dan Template Respons CS. Target SLA merupakan asumsi operasional proyek ini.
 
 ## Struktur Repositori
 ```text
-
 NLP-triase-keluhan/
 ├── .streamlit/
 │   └── config.toml                     # Konfigurasi tema tampilan Streamlit
@@ -72,7 +76,7 @@ NLP-triase-keluhan/
 │   ├── dataset_val_750.csv             # Data validasi (750 baris)
 │   └── dataset_test_750.csv            # Data uji (750 baris)
 ├── models/
-│   └── triase.joblib                   # Pipeline model aktif (TF-IDF + Logistic Regression)
+│   └── triase.joblib                   # Pipeline model aktif (TF-IDF + Linear SVM)
 ├── notebooks/
 │   └── NLP_triase_keluhan.ipynb        # Eksplorasi data, praproses, dan eksperimen model
 ├── src/
@@ -84,8 +88,8 @@ NLP-triase-keluhan/
 └── README.md
 ```
 
-## Live Demo 
+## Live Demo
 
 ### Akses Online (Live Demo)
 Prototipe aplikasi telah di-deploy dan dapat diakses langsung melalui tautan berikut:
-- **URL Aplikasi:** [https://nlp-triase-keluhan-cs-ecommerce.streamlit.app/]
+- **URL Aplikasi:** https://nlp-triase-keluhan-cs-ecommerce.streamlit.app/
