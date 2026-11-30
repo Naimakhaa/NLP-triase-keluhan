@@ -51,6 +51,7 @@ st.markdown("""
         /* Skala dasar lebih ringkas agar tampilan tidak terasa terlalu besar/zoom */
         html {
             font-size: 13.5px !important;
+            zoom: 0.82;
         }
 
         /* Terapkan Poppins ke seluruh teks, tombol, input, sidebar, dan tabel */
