@@ -48,6 +48,11 @@ st.markdown("""
         /* Impor Font Poppins dari Google Fonts */
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
+        /* Skala dasar lebih ringkas agar tampilan tidak terasa terlalu besar/zoom */
+        html {
+            font-size: 13.5px !important;
+        }
+
         /* Terapkan Poppins ke seluruh teks, tombol, input, sidebar, dan tabel */
         html, body, .stApp, [class*="css"],
         h1, h2, h3, h4, h5, h6, p, span, div, label, input, textarea, button,
@@ -72,10 +77,10 @@ st.markdown("""
         }
 
         .block-container {
-            padding-top: 4.2rem !important;
-            padding-left: 1.8rem !important;
-            padding-right: 1.8rem !important;
-            padding-bottom: 2rem !important;
+            padding-top: 3.8rem !important;
+            padding-left: 1.2rem !important;
+            padding-right: 1.2rem !important;
+            padding-bottom: 1.5rem !important;
             max-width: 100% !important;
         }
         .stApp, [data-testid="stAppViewContainer"] {
@@ -83,33 +88,32 @@ st.markdown("""
             color: #333333 !important;
         }
 
-        /* 2. Top Navbar Fixed di Atas (Warna Oranye Shopee) */
+        /* 2. Top Navbar Fixed di Atas (Lebih Proporsional) */
         .admin-topbar {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            height: 80px;
+            height: 62px;
             background-color: #EE4D2D;
             color: #FFFFFF;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 28px 0 68px;
+            padding: 0 22px 0 62px;
             z-index: 999990;
             box-shadow: 0 2px 4px rgba(0,0,0,0.12);
-            font-family: 'Source Sans Pro', sans-serif;
         }
         .admin-topbar .brand {
-            font-size: 1.05rem;
+            font-size: 0.98rem;
             font-weight: 600;
             letter-spacing: 0.2px;
-            padding: 14px 16px 14px 24px;
+            padding: 8px 12px;
         }
         .admin-topbar .right-info {
-            font-size: 13px;
+            font-size: 12px;
             display: flex;
-            gap: 20px;
+            gap: 16px;
             align-items: center;
             color: #FFFFFF !important;
         }
@@ -117,8 +121,8 @@ st.markdown("""
         /* 3. Tombol Hamburger (☰) di Pojok Kiri Topbar */
         div.st-key-toggle_sidebar_btn {
             position: fixed !important;
-            top: 25px !important;
-            left: 25px !important;
+            top: 14px !important;
+            left: 18px !important;
             z-index: 999999 !important;
             width: auto !important;
         }
@@ -127,65 +131,67 @@ st.markdown("""
             color: #FFFFFF !important;
             border: 1px solid rgba(255, 255, 255, 0.35) !important;
             border-radius: 4px !important;
-            padding: 2px 10px !important;
-            min-height: 36px !important;
-            height: 36px !important;
+            padding: 2px 9px !important;
+            min-height: 32px !important;
+            height: 32px !important;
         }
         div.st-key-toggle_sidebar_btn button:hover {
             background-color: rgba(0, 0, 0, 0.4) !important;
         }
         div.st-key-toggle_sidebar_btn button p {
             color: #FFFFFF !important;
-            font-size: 18px !important;
+            font-size: 16px !important;
             margin: 0 !important;
         }
 
-        /* 4. Sidebar Gelap Khas AdminLTE (#222D32) */
+        /* 4. Sidebar Gelap Khas AdminLTE (#222D32) - Lebih Ramping */
         [data-testid="stSidebar"] {
             background-color: #222D32 !important;
-            padding-top: 3.2rem !important;
+            padding-top: 2.2rem !important;
             border-right: none !important;
+            width: 225px !important;
+            min-width: 225px !important;
+            max-width: 225px !important;
         }
         [data-testid="stSidebar"] * {
             color: #B8C7CE !important;
         }
         .sidebar-profile {
             text-align: center;
-            padding: 10px 10px 18px 10px;
+            padding: 6px 8px 14px 8px;
             border-bottom: 1px solid #1A2226;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
         .sidebar-profile h4 {
             color: #FFFFFF !important;
-            margin: 6px 0 2px 0;
-            font-size: 15px;
+            margin: 4px 0 2px 0;
+            font-size: 13.5px;
         }
-
-        .sidebar-profile p,[data-testid="stSidebar"] .sidebar-profile p {
+        .sidebar-profile p, [data-testid="stSidebar"] .sidebar-profile p {
             color: #FFFFFF !important;
-            font-size: 12px;
+            font-size: 11px;
             margin: 0;
         }
         .nav-section-title {
             background-color: #1A2226;
             color: #FFFFFF !important;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
-            padding: 8px 14px;
+            padding: 6px 12px;
             letter-spacing: 0.8px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
             border-radius: 3px;
         }
 
         /* 5. Menu Navigasi Sidebar - Rata Kiri Penuh */
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] {
             width: 100% !important;
-            margin-bottom: 4px !important;
+            margin-bottom: 3px !important;
         }
 
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] button {
             width: 100% !important;
-            min-height: 44px !important;
+            min-height: 38px !important;
             display: flex !important;
             align-items: center !important;
             justify-content: flex-start !important;
@@ -196,7 +202,7 @@ st.markdown("""
             border-left: 3px solid transparent !important;
             border-radius: 4px !important;
             box-shadow: none !important;
-            padding: 10px 14px !important;
+            padding: 8px 12px !important;
             transition: background-color 0.2s ease, border-color 0.2s ease;
         }
 
@@ -211,7 +217,7 @@ st.markdown("""
         [data-testid="stSidebar"] div[class*="st-key-menu_sidebar_"] button p {
             width: 100% !important;
             color: #FFFFFF !important;
-            font-size: 14px !important;
+            font-size: 12.5px !important;
             font-weight: 500 !important;
             text-align: left !important;
             margin: 0 !important;
@@ -234,18 +240,18 @@ st.markdown("""
         .box-header-bar {
             background-color: #EE4D2D;
             color: #FFFFFF !important;
-            padding: 12px 18px;
+            padding: 10px 14px;
             border-radius: 6px;
             font-weight: 600;
-            font-size: 15px;
-            margin-bottom: 18px;
+            font-size: 13.5px;
+            margin-bottom: 14px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.08);
         }
         [data-testid="stVerticalBlockBorderWrapper"] {
             background-color: #FFFFFF !important;
             border: 1px solid #D2D6DE !important;
             border-radius: 6px !important;
-            padding: 20px 18px 18px 18px !important;
+            padding: 14px 14px 14px 14px !important;
             box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
         }
 
@@ -258,15 +264,18 @@ st.markdown("""
             background-color: #FFFFFF !important;
             color: #1F2937 !important;
             border: 1px solid #D2D6DE !important;
+            font-size: 12.5px !important;
         }
         [data-baseweb="select"] span, [data-baseweb="select"] div {
             color: #1F2937 !important;
+            font-size: 12.5px !important;
         }
         ul[role="listbox"] {
             background-color: #FFFFFF !important;
         }
         ul[role="listbox"] li {
             color: #1F2937 !important;
+            font-size: 12.5px !important;
         }
         [data-testid="stFileUploaderDropzone"] {
             background-color: #F9FAFB !important;
@@ -277,6 +286,8 @@ st.markdown("""
             color: #1F2937 !important;
             border: 1px solid #DDDDDD !important;
             border-radius: 4px !important;
+            font-size: 12.5px !important;
+            padding: 6px 12px !important;
         }
         .stButton > button[kind="primary"], [data-testid="stDownloadButton"] > button[kind="primary"] {
             background-color: #00A65A !important;
@@ -287,13 +298,13 @@ st.markdown("""
             color: #FFFFFF !important;
         }
 
-        /* 8. Tabel HTML Rapi (Teks Keluhan Wrap ke Bawah) */
+        /* 8. Tabel HTML Rapi & Proporsional (Semua Kolom Muat Tanpa Terpotong) */
         .admin-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 13.5px;
-            margin-top: 8px;
-            margin-bottom: 10px;
+            font-size: 12px;
+            margin-top: 6px;
+            margin-bottom: 8px;
             background-color: #FFFFFF;
         }
         .admin-table th {
@@ -301,13 +312,13 @@ st.markdown("""
             color: #334155 !important;
             font-weight: 600;
             text-align: left;
-            padding: 10px 12px;
+            padding: 8px 8px;
             border-bottom: 2px solid #E2E8F0;
             border-top: 1px solid #E2E8F0;
             white-space: nowrap;
         }
         .admin-table td {
-            padding: 10px 12px;
+            padding: 8px 8px;
             border-bottom: 1px solid #E2E8F0;
             color: #1F2937 !important;
             vertical-align: top;
@@ -316,22 +327,23 @@ st.markdown("""
             background-color: #F9FAFB;
         }
         .col-keluhan {
-            min-width: 280px;
-            max-width: 420px;
+            min-width: 210px;
+            max-width: 310px;
             white-space: normal !important;
             word-wrap: break-word !important;
-            line-height: 1.5;
+            line-height: 1.45;
         }
         .nowrap-cell {
             white-space: nowrap;
         }
+
         /* Animasi notifikasi otomatis hilang setelah 5 detik */
         @keyframes fadeOut5s {
             0%, 80% {
                 opacity: 1;
                 max-height: 100px;
-                margin-bottom: 16px;
-                padding: 14px 16px;
+                margin-bottom: 14px;
+                padding: 12px 14px;
             }
             100% {
                 opacity: 0;
@@ -348,7 +360,7 @@ st.markdown("""
             color: #166534 !important;
             border: 1px solid #BBF7D0;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 500;
             animation: fadeOut5s 5s forwards;
         }
