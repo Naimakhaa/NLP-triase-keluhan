@@ -1,3 +1,4 @@
+import html
 import os
 import streamlit as st
 import pandas as pd
@@ -452,8 +453,9 @@ def predict_tiket(teks: str, rating: int = None) -> dict:
 
     # 5. Koreksi Sentimen (Post-Processing)
     if sentimen in ["Positif", "Netral"]:
-        if (rating is not None and int(rating) <= 2) or len(hasil_bisnis.get("kata_pemicu", [])) > 0:
+        if (rating is not None and int(rating) <= 2) or hasil_bisnis["ada_pemicu_masalah"]:
             sentimen = "Negatif"
+    del hasil_bisnis["ada_pemicu_masalah"]  # hanya untuk koreksi sentimen, bukan kolom hasil
 
     return {
         "kategori": kategori,
@@ -662,8 +664,8 @@ if menu == "Data Tiket Masuk (Inbox)":
                 f'<td class="nowrap-cell">{idx}</td>'
                 f'<td class="nowrap-cell"><b>{row["id_tiket"]}</b></td>'
                 f'<td class="nowrap-cell">{kategori_tampil}</td>'
-                f'<td class="col-keluhan">{row["teks"]}</td>'
-                f'<td>{kata_pemicu_str}</td>'
+                f'<td class="col-keluhan">{html.escape(str(row["teks"]))}</td>'
+                f'<td>{html.escape(kata_pemicu_str)}</td>'
                 f'<td class="nowrap-cell">{conf_str}</td>'
                 f'<td class="nowrap-cell">{waktu_str}</td>'
                 f'<td class="nowrap-cell">{row["level"]}</td>'
@@ -802,15 +804,15 @@ elif menu == "Triase Massal (CSV)":
                     rows_batch_html += (
                         f'<tr>'
                         f'<td class="nowrap-cell">{idx}</td>'
-                        f'<td class="nowrap-cell"><b>{id_tiket_str}</b></td>'
-                        f'<td class="col-keluhan">{row[kolom_teks]}</td>'
-                        f'<td class="nowrap-cell">{rating_str}</td>'
+                        f'<td class="nowrap-cell"><b>{html.escape(str(id_tiket_str))}</b></td>'
+                        f'<td class="col-keluhan">{html.escape(str(row[kolom_teks]))}</td>'
+                        f'<td class="nowrap-cell">{html.escape(str(rating_str))}</td>'
                         f'<td class="nowrap-cell">{row["kategori"]}</td>'
                         f'<td class="nowrap-cell">{conf_str}</td>'
                         f'<td class="nowrap-cell">{row["sentimen"]}</td>'
                         f'<td class="nowrap-cell">{row["level"]}</td>'
                         f'<td class="nowrap-cell">{row["sla_target"]}</td>'
-                        f'<td class="col-keluhan">{kata_pemicu_str}</td>'
+                        f'<td class="col-keluhan">{html.escape(kata_pemicu_str)}</td>'
                         f'<td class="nowrap-cell">{row["divisi"]}</td>'
                         f'</tr>'
                     )

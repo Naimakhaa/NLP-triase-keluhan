@@ -33,7 +33,7 @@ def urgensi(kategori: str, sentimen: str = None, text_clean: str = "", rating: i
         'saldo terpotong', 'terpotong dua kali', 'double bayar',
         'kena hack', 'dihack', 'di hack', 'diretas', 'retas', 'akun hilang',
         'diblokir', 'dibekukan', 'banned', 'dibanned',
-        'penipuan', 'tipu', 'palsu',
+        'penipuan', 'penipu', 'tipu', 'ditipu', 'tertipu', 'menipu', 'palsu',
         'paket hilang', 'kurir kabur',
         'lapor polisi', 'ojk', 'ylki'
     ]
@@ -98,5 +98,7 @@ def urgensi(kategori: str, sentimen: str = None, text_clean: str = "", rating: i
         "badge": badge,
         "sla_target": sla,
         "kata_pemicu": pemicu,
+        # True hanya jika ada kata masalah asli, bukan teks cadangan atau pemicu rendah
+        "ada_pemicu_masalah": bool(temuan_tinggi or temuan_menengah),
         "divisi": divisi_tujuan.get(kategori_norm, "Tim Layanan Pelanggan Umum")
     }
