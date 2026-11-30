@@ -50,8 +50,21 @@ st.markdown("""
 
         /* Skala dasar lebih ringkas agar tampilan tidak terasa terlalu besar/zoom */
         html {
-            font-size: 13.5px !important;
-            zoom: 0.82;
+        font-size: 13px !important;
+        }
+
+        html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+            height: auto !important;
+            min-height: 100vh !important;
+            overflow-y: auto !important;
+        }
+
+        .block-container {
+            padding-top: 3.8rem !important;
+            padding-left: 1.2rem !important;
+            padding-right: 1.2rem !important;
+            padding-bottom: 4rem !important;
+            max-width: 100% !important;
         }
 
         /* Terapkan Poppins ke seluruh teks, tombol, input, sidebar, dan tabel */
