@@ -83,3 +83,9 @@ NLP-triase-keluhan/
 ├── requirements.txt                    # Daftar dependensi Python
 └── README.md
 ```
+
+## Live Demo 
+
+### Akses Online (Live Demo)
+Prototipe aplikasi telah di-deploy dan dapat diakses langsung melalui tautan berikut:
+- **URL Aplikasi:** [https://nlp-triase-keluhan-cs-ecommerce.streamlit.app/]
