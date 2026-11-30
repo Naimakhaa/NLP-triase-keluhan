@@ -76,7 +76,7 @@ st.markdown("""
             font-family: 'Material Symbols Rounded', sans-serif !important;
         }
 
-        /* Kembalikan scroll independen agar Sidebar tetap utuh 100vh & tidak ikut ter-scroll */
+        /* Scroll independen agar Sidebar tetap utuh 100vh & tidak ikut ter-scroll */
         html, body, .stApp {
             height: 100vh !important;
             overflow: hidden !important;
@@ -90,48 +90,48 @@ st.markdown("""
         }
 
         .block-container {
-            padding-top: 4.5rem !important;
+            padding-top: 3.6rem !important;
             padding-left: 1.2rem !important;
             padding-right: 1.2rem !important;
             padding-bottom: 4.5rem !important;
             max-width: 100% !important;
         }
 
-        /* 2. Top Navbar Fixed di Atas (Proporsional) */
+        /* 2. Top Navbar Fixed di Atas (Ramping 44px) */
         .admin-topbar {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
-            height: 58px;
+            height: 44px;
             background-color: #EE4D2D;
             color: #FFFFFF;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 22px 0 60px;
+            padding: 0 18px 0 52px;
             z-index: 999990;
             box-shadow: 0 2px 4px rgba(0,0,0,0.12);
         }
         .admin-topbar .brand {
-            font-size: 0.95rem;
+            font-size: 0.85rem;
             font-weight: 600;
             letter-spacing: 0.2px;
-            padding: 8px 12px;
+            padding: 4px 8px;
         }
         .admin-topbar .right-info {
-            font-size: 12px;
+            font-size: 11px;
             display: flex;
-            gap: 16px;
+            gap: 14px;
             align-items: center;
             color: #FFFFFF !important;
         }
 
-        /* 3. Tombol Hamburger (☰) di Pojok Kiri Topbar */
+        /* 3. Tombol Hamburger (☰) Sejajar dengan Navbar 44px */
         div.st-key-toggle_sidebar_btn {
             position: fixed !important;
-            top: 13px !important;
-            left: 16px !important;
+            top: 8px !important;
+            left: 14px !important;
             z-index: 999999 !important;
             width: auto !important;
         }
@@ -140,23 +140,23 @@ st.markdown("""
             color: #FFFFFF !important;
             border: 1px solid rgba(255, 255, 255, 0.35) !important;
             border-radius: 4px !important;
-            padding: 2px 9px !important;
-            min-height: 32px !important;
-            height: 32px !important;
+            padding: 0px 8px !important;
+            min-height: 28px !important;
+            height: 28px !important;
         }
         div.st-key-toggle_sidebar_btn button:hover {
             background-color: rgba(0, 0, 0, 0.4) !important;
         }
         div.st-key-toggle_sidebar_btn button p {
             color: #FFFFFF !important;
-            font-size: 16px !important;
+            font-size: 14px !important;
             margin: 0 !important;
         }
 
-        /* 4. Sidebar Gelap Khas AdminLTE (#222D32) - Menempel Utuh 100vh */
+        /* 4. Sidebar Menyesuaikan Tinggi Navbar 44px */
         [data-testid="stSidebar"] {
             background-color: #222D32 !important;
-            padding-top: 4.5rem !important;
+            padding-top: 3.6rem !important;
             border-right: none !important;
             width: 215px !important;
             min-width: 215px !important;
@@ -166,6 +166,7 @@ st.markdown("""
             top: 0 !important;
             overflow-y: auto !important;
         }
+
         [data-testid="stSidebar"] * {
             color: #B8C7CE !important;
         }
@@ -312,11 +313,11 @@ st.markdown("""
             color: #FFFFFF !important;
         }
 
-        /* 8. Tabel HTML Rapi & Proporsional (Semua Kolom Muat Tanpa Terpotong) */
+        /* 8. Tabel HTML Rapi & Muat Penuh Sampai Kolom Paling Kanan */
         .admin-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 11.5px;
             margin-top: 6px;
             margin-bottom: 12px;
             background-color: #FFFFFF;
@@ -326,13 +327,13 @@ st.markdown("""
             color: #334155 !important;
             font-weight: 600;
             text-align: left;
-            padding: 8px 8px;
+            padding: 7px 6px;
             border-bottom: 2px solid #E2E8F0;
             border-top: 1px solid #E2E8F0;
             white-space: nowrap;
         }
         .admin-table td {
-            padding: 8px 8px;
+            padding: 7px 6px;
             border-bottom: 1px solid #E2E8F0;
             color: #1F2937 !important;
             vertical-align: top;
@@ -341,11 +342,11 @@ st.markdown("""
             background-color: #F9FAFB;
         }
         .col-keluhan {
-            min-width: 210px;
-            max-width: 310px;
+            min-width: 180px;
+            max-width: 250px;
             white-space: normal !important;
             word-wrap: break-word !important;
-            line-height: 1.45;
+            line-height: 1.4;
         }
         .nowrap-cell {
             white-space: nowrap;
@@ -409,38 +410,11 @@ else:
             }
         </style>
     """, unsafe_allow_html=True)
-    
-# CSS dinamis buka/tutup sidebar
-if st.session_state.sidebar_open:
-    st.markdown("""
-        <style>
-            [data-testid="stSidebar"] {
-                display: flex !important;
-                visibility: visible !important;
-                transform: translateX(0px) !important;
-                width: 215px !important;
-                min-width: 215px !important;
-                max-width: 215px !important;
-                position: relative !important;
-                z-index: 999 !important;
-            }
-        </style>
-    """, unsafe_allow_html=True)
-else:
-    st.markdown("""
-        <style>
-            [data-testid="stSidebar"] {
-                display: none !important;
-                width: 0px !important;
-                min-width: 0px !important;
-            }
-        </style>
-    """, unsafe_allow_html=True)
 
 # ==========================================
 # TOMBOL HAMBURGER (☰) BUKA/TUTUP SIDEBAR + TOPBAR
 # ==========================================
-if st.button("☰", key="toggle_sidebar_btn", help="Buka / Tutup Menu Navigasi"):
+if st.button("☰", key="toggle_sidebar_btn"):
     st.session_state.sidebar_open = not st.session_state.sidebar_open
     st.rerun()
 
