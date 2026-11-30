@@ -850,27 +850,23 @@ elif menu == "Triase Massal (CSV)":
                     type="primary",
                     key="btn_download_hasil_triase"
                 )
-
 # ==========================================
 # MENU 4: DASBOR ANALITIK BISNIS
 # ==========================================
-# 2. Ganti MENU 4: DASBOR ANALITIK BISNIS
 elif menu == "Dasbor Analitik Bisnis":
-    st.markdown('<div class="box-header-bar">📊 Dasbor Analitik & Pemantauan Lonjakan Keluhan</div>', unsafe_allow_html=True)
+    st.markdown('<div class="box-header-bar">📊 Dasbor Analitik Keluhan & Kepuasan Pelanggan</div>', unsafe_allow_html=True)
     with st.container(border=True):
-        # Baris Filter Kategori & Agregasi Waktu
-        f_col1, f_col2, f_col3 = st.columns(3)
+        # 1. Baris Filter (2 Kolom: Kategori & Tingkat Urgensi)
+        f_col1, f_col2 = st.columns(2)
         with f_col1:
             opsi_kat = ["Semua Kategori"] + sorted(df_simulasi["kategori"].unique().tolist())
-            pilih_kat = st.selectbox("Filter Kategori Keluhan:", opsi_kat, key="dasbor_kat")
-        with f_col2:
-            pilih_granularity = st.selectbox(
-                "Tampilan Grafik Tren Waktu:",
-                ["Per Bulan", "Per Hari", "Per Jam"],
-                index=0,  # Default langsung Per Bulan
-                key="dasbor_waktu"
+            pilih_kat = st.selectbox(
+                "Filter Kategori Keluhan:",
+                opsi_kat,
+                format_func=lambda x: str(x).replace("_", " "),
+                key="dasbor_kat"
             )
-        with f_col3:
+        with f_col2:
             opsi_urg = ["Semua Urgensi", "Tinggi", "Menengah", "Rendah"]
             pilih_urg = st.selectbox("Filter Tingkat Urgensi:", opsi_urg, key="dasbor_urg")
 
@@ -896,11 +892,11 @@ elif menu == "Dasbor Analitik Bisnis":
                 <div style="display: flex; justify-content: space-around; align-items: center; gap: 16px; padding: 8px 0;">
                     <div style="flex: 1; text-align: center;">
                         <div style="font-size: 0.85rem; color: #4B5563; margin-bottom: 4px;">Total Keluhan Terpantau</div>
-                        <div style="font-size: 1.85rem; font-weight: 700; color: #1F2937;">{total_tiket} Tiket</div>
+                        <div style="font-size: 1.85rem; font-weight: 700; color: #1F2937;">{total_tiket:,} Tiket</div>
                     </div>
                     <div style="flex: 1; text-align: center; border-left: 1px solid #E5E7EB; border-right: 1px solid #E5E7EB; padding: 0 12px;">
                         <div style="font-size: 0.85rem; color: #4B5563; margin-bottom: 4px;">Rasio Urgensi Tinggi (🔴)</div>
-                        <div style="font-size: 1.85rem; font-weight: 700; color: #1F2937;">{tiket_urgent} Tiket ({rasio_urgent:.1f}%)</div>
+                        <div style="font-size: 1.85rem; font-weight: 700; color: #1F2937;">{tiket_urgent:,} Tiket ({rasio_urgent:.1f}%)</div>
                     </div>
                     <div style="flex: 1; text-align: center;">
                         <div style="font-size: 0.85rem; color: #4B5563; margin-bottom: 4px;">Kategori Keluhan Terbanyak</div>
@@ -913,42 +909,41 @@ elif menu == "Dasbor Analitik Bisnis":
 
             st.divider()
 
-            # Baris 1 Grafik: Tren Lonjakan Waktu + Distribusi Kategori Keseluruhan
+            # 2. Baris 1 Grafik: Distribusi Rating Bintang per Kategori + Distribusi Kategori
             col_c1, col_c2 = st.columns([1.4, 1])
             with col_c1:
-                # 1. Urutkan DataFrame berdasarkan kolom waktu asli sebelum diformat menjadi string
-                df_dasbor = df_dasbor.sort_values("waktu")
+                df_rating = df_dasbor[df_dasbor["rating"].isin([1, 2, 3, 4, 5])].copy()
+                df_rating["Kategori"] = df_rating["kategori"].str.replace("_", " ", regex=False)
+                df_rating["Rating"] = df_rating["rating"].astype(str) 
 
-                if pilih_granularity == "Per Bulan":
-                    df_dasbor["periode"] = df_dasbor["waktu"].dt.strftime("%Y-%m")
-                    label_x = "Bulan"
-                elif pilih_granularity == "Per Hari":
-                    df_dasbor["periode"] = df_dasbor["waktu"].dt.strftime("%d %b %Y")
-                    label_x = "Tanggal"
-                else:
-                    df_dasbor["periode"] = df_dasbor["waktu"].dt.strftime("%d %b %H:00")
-                    label_x = "Jam"
+                rating_df = (
+                    df_rating.groupby(["Kategori", "Rating"])
+                    .size()
+                    .reset_index(name="Jumlah")
+                )
 
-                # 2. Simpan daftar urutan periode yang sudah kronologis
-                urutan_periode = df_dasbor["periode"].drop_duplicates().tolist()
-                df_dasbor = df_dasbor.copy()
-                df_dasbor["kategori"] = df_dasbor["kategori"].str.replace("_", " ", regex=False)
-                tren_df = df_dasbor.groupby(["periode", "kategori"], sort=False).size().reset_index(name="jumlah")
-                fig_line = px.line(
-                    tren_df, x="periode", y="jumlah", color="kategori", markers=True,
-                    title=f"Tren Lonjakan Keluhan ({pilih_granularity})",
-                    labels={"periode": label_x, "jumlah": "Jumlah Tiket", "kategori": "Kategori"},
+                warna_rating = {
+                    "1": "#EE4D2D",  # Merah Shopee (Kritis)
+                    "2": "#FF8C42",  # Oranye
+                    "3": "#FFC107",  # Kuning
+                    "4": "#4CAF50",  # Hijau Muda
+                    "5": "#1E88E5"   # Biru
+                }
+
+                fig_rating = px.bar(
+                    rating_df,
+                    x="Kategori",
+                    y="Jumlah",
+                    color="Rating",
+                    barmode="group",
+                    title="Distribusi Rating Bintang Pelanggan per Kategori",
+                    labels={"Kategori": "Kategori Keluhan", "Jumlah": "Jumlah Tiket", "Rating": "Skor Ulasan"},
+                    category_orders={"Rating": ["1", "2", "3", "4", "5"]},
+                    color_discrete_map=warna_rating,
                     template="plotly_white"
                 )
-
-                # 3. Kunci urutan sumbu X sesuai array kronologis
-                fig_line.update_xaxes(
-                    type="category",
-                    categoryorder="array",
-                    categoryarray=urutan_periode
-                )
-                fig_line.update_layout(paper_bgcolor="white", plot_bgcolor="white", font_color="#1F2937")
-                st.plotly_chart(fig_line, use_container_width=True)
+                fig_rating.update_layout(paper_bgcolor="white", plot_bgcolor="white", font_color="#1F2937")
+                st.plotly_chart(fig_rating, use_container_width=True)
 
             with col_c2:
                 dist_df = df_dasbor["kategori"].str.replace("_", " ", regex=False).value_counts().reset_index()
