@@ -46,7 +46,7 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 ```text
 Teks Keluhan (+ Rating Opsional)
        │
-       ├──► preprocessing.py ──► models/triase.joblib (TF-IDF + Linear SVM)
+       ├──► preprocessing.py ──► models/triase.joblib (TF-IDF + Logistic Regression)
        │                               ├──► Kategori Keluhan + Confidence
        │                               └──► Sentimen Awal
        │
@@ -56,11 +56,11 @@ Teks Keluhan (+ Rating Opsional)
                                                ├──► Target SLA (< 15 Menit / < 2 Jam / < 24 Jam)
                                                ├──► Divisi Eskalasi
                                                └──► Koreksi Sentimen (Post-Processing)
-
 ```
+
 - **Praproses:** huruf kecil, hapus URL/simbol/tanda baca/emoji, ringkas karakter berulang (misal "lamaaa" menjadi "lama"), dan normalisasi kata tidak baku dengan kamus slang (misal "gk" menjadi "tidak")
 - **Pembanding Awal (Eksperimen):** Evaluasi dan seleksi otomatis 10 kandidat pipeline (kombinasi TF-IDF n-gram `(1, 2)` dengan Logistic Regression dan LinearSVC / SVM pada berbagai parameter `C`) menggunakan metrik Macro-F1 pada data validasi (`src/train.py`)
-- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada `models/triase.joblib` (TF-IDF unigram + bigram, maks. 10.000 fitur, sublinear TF, dengan Linear SVM, input teks hasil `preprocessing.py`) untuk memprediksi 5 kelas kategori keluhan
+- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada models/triase.joblib (TF-IDF unigram + bigram, maks. 10.000 fitur, sublinear TF, dengan Logistic Regression (C=5), input teks hasil preprocessing.py) untuk memprediksi 5 kelas kategori keluhan.
 - **Sentimen:** Model terpisah dari kategori, dilatih pada sampel sentimen 9.000 ulasan untuk 3 kelas (`Negatif`, `Netral`, `Positif`) dan dilengkapi aturan koreksi *post-processing* di `app.py` berbasis kata pemicu masalah, kata kunci saran/pertanyaan, serta rating pelanggan
 - **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, Divisi Eskalasi, dan Template Respons CS. Target SLA merupakan asumsi operasional proyek ini.
 
