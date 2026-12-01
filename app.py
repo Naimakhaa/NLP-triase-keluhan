@@ -445,6 +445,9 @@ def _hitung_confidence(model, X_vec) -> float:
 
 def predict_tiket(teks: str, rating: int = None) -> dict:
     teks_mentah = str(teks)
+    # Rating dari CSV bisa berupa teks; yang bukan angka dianggap kosong
+    angka = pd.to_numeric(rating, errors="coerce")
+    rating = int(angka) if pd.notna(angka) and math.isfinite(angka) else None
 
     # 1A. Teks untuk Model ML
     teks_ml = preprocess_text(teks_mentah)
