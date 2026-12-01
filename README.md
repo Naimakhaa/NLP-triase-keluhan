@@ -32,13 +32,13 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 | `data/dataset_val_750.csv` | Data validasi (*validation set*) | 750 |
 | `data/dataset_test_750.csv` | Data uji (*test set*) | 750 |
 
-- **Sampel Model Sentimen:** Sampel Model Sentimen: menggunakan 5.000 ulasan yang sama dengan pembagian stratified 70/15/15 (3.500 data latih, 750 data validasi, dan 750 data uji), dengan label sentimen yang diturunkan dari rating bintang ulasan (bintang 1–2 = Negatif, bintang 3 = Netral, bintang 4–5 = Positif).
+- **Sampel Model Sentimen:** 5.000 ulasan yang sama dengan model kategori (3.500 latih, 750 validasi, 750 uji). Label diturunkan dari rating bintang, sehingga jumlah per kelas tidak seimbang (data uji: 372 Negatif, 109 Netral, 269 Positif).
 
 **Catatan Penting:**
 - Seluruh proses pembagian data dan pelatihan model menggunakan seed tetap (`random_state=42`) agar hasil dapat direproduksi secara konsisten.
 - Label kategori dibuat dengan *weak labeling* (aturan kata kunci berurutan); ulasan berkategori `Lainnya` dikeluarkan. Label sentimen berasal dari rating (1-2 Negatif, 3 Netral, 4-5 Positif).
 - **Keterbatasan:** karena label kategori dibuat oleh aturan otomatis, skor evaluasi kategori mengukur kecocokan model dengan aturan tersebut, bukan dengan penilaian manusia.
-- Model dievaluasi pada data uji (dataset_test_750.csv) dan visualisasi hasilnya (confusion matrix serta metrik evaluasi) tersimpan pada berkas assets/hasil_evaluasi_datascientist.png.
+- Berkas `assets/hasil_evaluasi_datascientist.png` berisi grafik eksperimen Linear SVM di notebook, bukan hasil model yang dipakai aplikasi.
 
 ---
 
@@ -60,9 +60,19 @@ Teks Keluhan (+ Rating Opsional)
 
 - **Praproses:** huruf kecil, hapus URL/simbol/tanda baca/emoji, ringkas karakter berulang (misal "lamaaa" menjadi "lama"), dan normalisasi kata tidak baku dengan kamus slang (misal "gk" menjadi "tidak")
 - **Pembanding Awal (Eksperimen):** Evaluasi dan seleksi otomatis 10 kandidat pipeline (kombinasi TF-IDF n-gram `(1, 2)` dengan Logistic Regression dan LinearSVC / SVM pada berbagai parameter `C`) menggunakan metrik Macro-F1 pada data validasi (`src/train.py`)
-- **Model Utama (Kategori):** Pipeline terbaik hasil seleksi validasi pada models/triase.joblib (TF-IDF unigram + bigram, maks. 10.000 fitur, sublinear TF, dengan Logistic Regression (C=5), input teks hasil preprocessing.py) untuk memprediksi 5 kelas kategori keluhan.
-- **Sentimen:** Model terpisah dari kategori, dilatih pada sampel sentimen 9.000 ulasan untuk 3 kelas (`Negatif`, `Netral`, `Positif`) dan dilengkapi aturan koreksi *post-processing* di `app.py` berbasis kata pemicu masalah, kata kunci saran/pertanyaan, serta rating pelanggan
-- **Urgensi:** Fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` untuk menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, Divisi Eskalasi, dan Template Respons CS. Target SLA merupakan asumsi operasional proyek ini.
+- **Model Kategori:** pipeline terpilih di `models/triase.joblib`: TF-IDF unigram + bigram (maks. 10.000 fitur, sublinear TF) dengan Logistic Regression (C=5), input teks hasil `preprocessing.py`, untuk 5 kelas kategori.
+- **Model Sentimen:** pipeline terpisah di berkas yang sama, Logistic Regression (C=2), untuk 3 kelas (`Negatif`, `Netral`, `Positif`). Hasilnya dikoreksi di `app.py` berdasarkan kata pemicu masalah, rating pelanggan, dan kata kunci saran/pertanyaan.
+- **Urgensi:** fungsi aturan bisnis `urgensi(kategori, sentimen, text_clean, rating)` pada `business_logic.py` menentukan Tingkat Urgensi (`Tinggi`, `Menengah`, `Rendah`), Target SLA, dan Divisi Eskalasi. Target SLA merupakan asumsi operasional proyek ini.
+
+## Hasil Evaluasi
+Model aplikasi pada `data/dataset_test_750.csv` (sentimen diukur sebelum koreksi di `app.py`):
+
+| Tugas | Model | Akurasi | Macro-F1 |
+|---|---|---|---|
+| Kategori | Logistic Regression (C=5) | 0,784 | 0,784 |
+| Sentimen | Logistic Regression (C=2) | 0,709 | 0,608 |
+
+Kelas `Netral` paling lemah (F1 0,27). Model belum diuji pada tiket CS asli.
 
 ## Struktur Repositori
 ```text
@@ -76,13 +86,13 @@ NLP-triase-keluhan/
 │   ├── dataset_val_750.csv             # Data validasi (750 baris)
 │   └── dataset_test_750.csv            # Data uji (750 baris)
 ├── models/
-│   └── triase.joblib                   # Pipeline model aktif (TF-IDF + Linear SVM)
+│   └── triase.joblib                   # Pipeline model aktif (TF-IDF + Logistic Regression)
 ├── notebooks/
 │   └── NLP_triase_keluhan.ipynb        # Eksplorasi data, praproses, dan eksperimen model
 ├── src/
 │   └── train.py                        # Skrip pelatihan model untuk menghasilkan triase.joblib
 ├── app.py                              # Aplikasi utama Streamlit
-├── business_logic.py                   # Aturan bisnis urgensi, SLA, eskalasi, & koreksi sentimen
+├── business_logic.py                   # Aturan bisnis urgensi, SLA, dan divisi eskalasi
 ├── preprocessing.py                    # Modul praproses teks Bahasa Indonesia
 ├── requirements.txt                    # Daftar dependensi Python
 └── README.md
