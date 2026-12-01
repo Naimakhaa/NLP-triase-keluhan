@@ -32,7 +32,7 @@ Prototipe sistem berbasis web (Streamlit) yang membaca teks tiket keluhan pelang
 | `data/dataset_val_750.csv` | Data validasi (*validation set*) | 750 |
 | `data/dataset_test_750.csv` | Data uji (*test set*) | 750 |
 
-- **Sampel Model Sentimen:** terpisah dari kategori, **9.000 ulasan** (3.000 per kelas), dengan pembagian stratified 70/15/15 yang sama.
+- **Sampel Model Sentimen:** Sampel Model Sentimen: menggunakan 5.000 ulasan yang sama dengan pembagian stratified 70/15/15 (3.500 data latih, 750 data validasi, dan 750 data uji), dengan label sentimen yang diturunkan dari rating bintang ulasan (bintang 1–2 = Negatif, bintang 3 = Netral, bintang 4–5 = Positif).
 
 **Catatan Penting:**
 - Seluruh proses pembagian data dan pelatihan model menggunakan seed tetap (`random_state=42`) agar hasil dapat direproduksi secara konsisten.
